@@ -2,6 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8" />
+<!-- 網頁安全規則（CSP）：只允許載入本站程式、只連線到本專案的 Supabase；底部那段 inline script 改動後要重算 sha256 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AWIASoDYiqMZGy/7l5mF/t8znHheyg873x1PAfPPc08='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://uqfhqyhhafrnfwdvugcv.supabase.co wss://uqfhqyhhafrnfwdvugcv.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <title>工時記錄 Beta</title>
