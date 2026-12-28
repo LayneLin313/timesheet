@@ -119,6 +119,12 @@ var __plugin__ = (() => {
   }
   a(isCompDay, "isCompDay");
 
+  // 休假天數：只要標「休」就算 1 天，休假日有出勤（休出勤）也算；特休、補休另計
+  function isLeaveDay(r) {
+    return !!r?.isLeave && !r?.isSpecialLeave && !r?.isCompLeave
+  }
+  a(isLeaveDay, "isLeaveDay");
+
   function Ce(r) {
     return r ? r?.isSpecialLeave || r?.isCompLeave ? !0 : r.isLeave ? !(r.clockIn && r.clockOut) : !1 : !1
   }
@@ -1380,7 +1386,7 @@ var __plugin__ = (() => {
       Ne = (0, o.useMemo)(() => G.reduce((n, s) => n + (Le(s) ? Be(Number(s.workMinutes), Q(s)) : 0), 0), [G]),
       Ve = (0, o.useMemo)(() => ne - D, [ne, D]),
       Fe = (0, o.useMemo)(() => X.filter(n => !!n?.isSpecialLeave).length, [X]),
-      Re = (0, o.useMemo)(() => X.filter(n => Ce(n) && !!n?.isLeave).length, [X]),
+      Re = (0, o.useMemo)(() => X.filter(isLeaveDay).length, [X]),
       Ue = (0, o.useMemo)(() => G.length, [G]),
       A = (0, o.useMemo)(() => {
         let n = [];
@@ -1398,9 +1404,11 @@ var __plugin__ = (() => {
             le = 0,
             Ze = 0,
             et = 0,
-            compDays = 0;
+            compDays = 0,
+            leaveDays = 0;
           for (let W of g.values()) {
             let ie = Q(W);
+            if (isLeaveDay(W)) leaveDays += 1;
             if (W?.isSpecialLeave) {
               et += 1;
               continue
@@ -1422,7 +1430,7 @@ var __plugin__ = (() => {
             month: l,
             count: g.size,
             work: pt,
-            leave: Ze,
+            leave: leaveDays,
             special: et,
             total: h,
             overtime: B,
