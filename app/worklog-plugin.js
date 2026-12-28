@@ -119,6 +119,12 @@ var __plugin__ = (() => {
   }
   a(isCompDay, "isCompDay");
 
+  // 標記休假天數：只要標「休」就算 1 天，含休出勤；特休、補休另計。畫面顯示「實際休假／標記休假」
+  function isLeaveDay(r) {
+    return !!r?.isLeave && !r?.isSpecialLeave && !r?.isCompLeave
+  }
+  a(isLeaveDay, "isLeaveDay");
+
   function Ce(r) {
     return r ? r?.isSpecialLeave || r?.isCompLeave ? !0 : r.isLeave ? !(r.clockIn && r.clockOut) : !1 : !1
   }
@@ -1380,7 +1386,8 @@ var __plugin__ = (() => {
       Ne = (0, o.useMemo)(() => G.reduce((n, s) => n + (Le(s) ? Be(Number(s.workMinutes), Q(s)) : 0), 0), [G]),
       Ve = (0, o.useMemo)(() => ne - D, [ne, D]),
       Fe = (0, o.useMemo)(() => X.filter(n => !!n?.isSpecialLeave).length, [X]),
-      Re = (0, o.useMemo)(() => X.filter(n => Ce(n) && !!n?.isLeave).length, [X]),
+      Re = (0, o.useMemo)(() => X.filter(isLeaveDay).length, [X]),
+      restLeave = (0, o.useMemo)(() => X.filter(n => isLeaveDay(n) && Ce(n)).length, [X]),
       Ue = (0, o.useMemo)(() => G.length, [G]),
       A = (0, o.useMemo)(() => {
         let n = [];
@@ -1398,9 +1405,11 @@ var __plugin__ = (() => {
             le = 0,
             Ze = 0,
             et = 0,
-            compDays = 0;
+            compDays = 0,
+            leaveDays = 0;
           for (let W of g.values()) {
             let ie = Q(W);
+            if (isLeaveDay(W)) leaveDays += 1;
             if (W?.isSpecialLeave) {
               et += 1;
               continue
@@ -1422,7 +1431,8 @@ var __plugin__ = (() => {
             month: l,
             count: g.size,
             work: pt,
-            leave: Ze,
+            leave: leaveDays,
+            restLeave: Ze,
             special: et,
             total: h,
             overtime: B,
@@ -1447,6 +1457,7 @@ var __plugin__ = (() => {
       at = (0, o.useMemo)(() => A.reduce((n, s) => n + s.count, 0), [A]),
       Xe = (0, o.useMemo)(() => A.reduce((n, s) => n + s.work, 0), [A]),
       Je = (0, o.useMemo)(() => A.reduce((n, s) => n + s.leave, 0), [A]),
+      yearRestLeave = (0, o.useMemo)(() => A.reduce((n, s) => n + s.restLeave, 0), [A]),
       ue = (0, o.useMemo)(() => A.reduce((n, s) => n + s.special, 0), [A]),
       we = (0, o.useMemo)(() => A.reduce((n, s) => n + s.overtime, 0), [A]),
       de = (0, o.useMemo)(() => A.reduce((n, s) => n + s.shortage, 0), [A]),
@@ -1545,7 +1556,7 @@ var __plugin__ = (() => {
                   }), " \xB7 ", Ue, " \u5929"]
                 }), (0, t.jsxs)("span", {
                   className: "block text-muted-foreground",
-                  children: ["\u4F11\u5047 ", Re, " \u5929 \xB7 \u7279\u4F11 ", w(Fe * 8 * 60), " \u5C0F\u6642"]
+                  children: ["\u4F11\u5047 ", restLeave, "/", Re, " \u5929 \xB7 \u7279\u4F11 ", w(Fe * 8 * 60), " \u5C0F\u6642"]
                 }), (0, t.jsxs)("span", {
                   className: "block text-muted-foreground",
                   children: ["\u52A0\u73ED ", w(ne), " \u5C0F\u6642 \xB7 \u88DC\u4F11 ", w(D), " \u5C0F\u6642"]
@@ -1645,7 +1656,7 @@ var __plugin__ = (() => {
                 }), " \xB7 ", Xe, " \u5929"]
               }), (0, t.jsxs)("span", {
                 className: "block text-muted-foreground",
-                children: ["\u4F11\u5047 ", Je, " \u5929 \xB7 \u7279\u4F11 ", w(ue * 8 * 60), " \u5C0F\u6642"]
+                children: ["\u4F11\u5047 ", yearRestLeave, "/", Je, " \u5929 \xB7 \u7279\u4F11 ", w(ue * 8 * 60), " \u5C0F\u6642"]
               }), (0, t.jsxs)("span", {
                 className: "block text-muted-foreground",
                 children: ["\u52A0\u73ED ", w(we), " \u5C0F\u6642 \xB7 \u88DC\u4F11 ", w(de), " \u5C0F\u6642"]
@@ -1690,7 +1701,7 @@ var __plugin__ = (() => {
                       children: [n.month.slice(5, 7), " \u6708 \xB7 ", w(n.total), " \u5C0F\u6642 \xB7 ", n.work, " \u5929"]
                     }), (0, t.jsxs)("span", {
                       className: "mt-0.5 block truncate text-xs text-muted-foreground tabular-nums",
-                      children: ["\u4F11\u5047 ", n.leave, " \u5929 \xB7 \u7279\u4F11 ", w(n.special * 8 * 60), " \u5C0F\u6642 \xB7 \u52A0\u73ED ", w(n.overtime), " \xB7 \u88DC\u4F11 ", w(n.shortage), n.overtimePay > 0 ? ` \xB7 \u52A0\u73ED\u8CBB ${w(n.overtimePay)}` : ""]
+                      children: ["\u4F11\u5047 ", n.restLeave, "/", n.leave, " \u5929 \xB7 \u7279\u4F11 ", w(n.special * 8 * 60), " \u5C0F\u6642 \xB7 \u52A0\u73ED ", w(n.overtime), " \xB7 \u88DC\u4F11 ", w(n.shortage), n.overtimePay > 0 ? ` \xB7 \u52A0\u73ED\u8CBB ${w(n.overtimePay)}` : ""]
                     })]
                   }), (0, t.jsx)("span", {
                     className: "shrink-0 text-right tabular-nums",
