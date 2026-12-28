@@ -29,14 +29,18 @@
       if (!(k in r)) return '\u7F3A\u5C11 ' + k;
       if (typeof r[k] !== TYPES[k]) return k + ' \u8981\u662F ' + TYPE_TEXT[TYPES[k]];
     }
+    // isCompLeave (補休) is optional: files exported before v12 do not have it
+    if (r.isCompLeave != null && typeof r.isCompLeave !== 'boolean') return 'isCompLeave \u8981\u662F ' + TYPE_TEXT.boolean;
     if (!Number.isFinite(r.workMinutes)) return 'workMinutes \u8981\u662F\u6578\u5B57';
     if (!Array.isArray(r.breaks) || !r.breaks.every(function (b) { return isObj(b) && typeof b.start === 'string' && typeof b.end === 'string'; }))
       return 'breaks \u8981\u662F { start, end } \u7684\u6E05\u55AE';
     return null;
   }
   function pick(r) {
-    return { date: r.date, clockIn: r.clockIn, clockOut: r.clockOut, breaks: r.breaks.map(function (b) { return { start: b.start, end: b.end }; }),
+    var o = { date: r.date, clockIn: r.clockIn, clockOut: r.clockOut, breaks: r.breaks.map(function (b) { return { start: b.start, end: b.end }; }),
       workMinutes: r.workMinutes, isLeave: r.isLeave, isSpecialLeave: r.isSpecialLeave, isOvertimePay: r.isOvertimePay, note: r.note };
+    if (r.isCompLeave) o.isCompLeave = true; // stored only when true, same as the App's own save
+    return o;
   }
   function fromCubeItem(it) {
     var o = Object.assign({}, it);
