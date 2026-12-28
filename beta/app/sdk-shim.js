@@ -21,7 +21,7 @@
   if (DEFAULT_NS !== 'worklog' && NS === 'worklog') NS = DEFAULT_NS; // a beta build never falls back to production keys
   var STORAGE_KEY = NS + '.v1';
   var FOLDER_ID = 'local_work_log_folder';
-  var FIELDS = ['date', 'clockIn', 'clockOut', 'breaks', 'workMinutes', 'isLeave', 'isSpecialLeave', 'isOvertimePay', 'note'];
+  var FIELDS = ['date', 'clockIn', 'clockOut', 'breaks', 'workMinutes', 'isLeave', 'isSpecialLeave', 'isOvertimePay', 'isCompLeave', 'note'];
 
   // ---------- storage ----------
   var storage = (function () {
