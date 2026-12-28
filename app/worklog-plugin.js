@@ -10,6 +10,7 @@
  *   - P7 dirty hook
  *   - P7b discard hook
  *   - P7c expose discard
+ *   - P8 補休 (isCompLeave): whole-day 8h comp leave, counted as 8h of 補休; the key is only stored when true
  * Removed: the market-data bridge prelude (lines 1-388) and the inline source map.
  * Needs window.require (app/sdk-shim.js) for "react", "react/jsx-runtime", "@cubelv/sdk". */
 var __plugin__ = (() => {
@@ -66,6 +67,7 @@ var __plugin__ = (() => {
     workMinutes = 0;
     isLeave = !1;
     isSpecialLeave = !1;
+    isCompLeave = !1;
     isOvertimePay = !1;
     note = ""
   };
@@ -108,12 +110,17 @@ var __plugin__ = (() => {
   var J = 480;
 
   function Q(r) {
-    return !r || r?.isSpecialLeave ? !1 : !!(r.isLeave && r.clockIn && r.clockOut)
+    return !r || r?.isSpecialLeave || r?.isCompLeave ? !1 : !!(r.isLeave && r.clockIn && r.clockOut)
   }
   a(Q, "isHolidayWorkLog");
 
+  function isCompDay(r) {
+    return !!r?.isCompLeave && !r?.isSpecialLeave
+  }
+  a(isCompDay, "isCompDay");
+
   function Ce(r) {
-    return r ? r?.isSpecialLeave ? !0 : r.isLeave ? !(r.clockIn && r.clockOut) : !1 : !1
+    return r ? r?.isSpecialLeave || r?.isCompLeave ? !0 : r.isLeave ? !(r.clockIn && r.clockOut) : !1 : !1
   }
   a(Ce, "isPureRestLog");
 
@@ -630,6 +637,7 @@ var __plugin__ = (() => {
       [N, H] = (0, o.useState)(!!e?.isLeave),
       [O, oe] = (0, o.useState)(!!e?.isSpecialLeave),
       [I, j] = (0, o.useState)(!!e?.isOvertimePay),
+      [comp, setComp] = (0, o.useState)(isCompDay(e)),
       [V, F] = (0, o.useState)(""),
       [Z, ee] = (0, o.useState)(!1),
       [_e, z] = (0, o.useState)(!1),
@@ -640,12 +648,13 @@ var __plugin__ = (() => {
       xe = !!e?.isLeave,
       he = !!e?.isSpecialLeave,
       q = !!e?.isOvertimePay,
+      savedComp = isCompDay(e),
       Ee = ge(e?.breaks ?? []),
       X = ge(S),
-      ke = N !== xe || O !== he || I !== q,
+      ke = N !== xe || O !== he || I !== q || comp !== savedComp,
       te = f !== (e?.clockIn ?? "") || m !== (e?.clockOut ?? "") || X !== Ee || x !== (e?.note ?? ""),
-      G = !!(N || O || I || f || m || S.some(u => u.start || u.end) || x),
-      Ke = `${N}|${O}|${I}|${f}|${m}|${X}|${x}`,
+      G = !!(N || O || I || comp || f || m || S.some(u => u.start || u.end) || x),
+      Ke = `${comp}|${N}|${O}|${I}|${f}|${m}|${X}|${x}`,
       ne = _.current != null && _.current === Ke,
       D = ne ? !1 : ke || G && te;
     (0, o.useEffect)(() => {
@@ -659,12 +668,12 @@ var __plugin__ = (() => {
         })) : [{
           start: "",
           end: ""
-        }]), k(e?.note ?? ""), H(!!e?.isLeave), oe(!!e?.isSpecialLeave), j(!!e?.isOvertimePay), _.current != null) {
-        let u = `${!!e?.isLeave}|${!!e?.isSpecialLeave}|${!!e?.isOvertimePay}|${e?.clockIn??""}|${e?.clockOut??""}|${ge(e?.breaks??[])}|${e?.note??""}`;
+        }]), k(e?.note ?? ""), H(!!e?.isLeave), oe(!!e?.isSpecialLeave), j(!!e?.isOvertimePay), setComp(isCompDay(e)), _.current != null) {
+        let u = `${isCompDay(e)}|${!!e?.isLeave}|${!!e?.isSpecialLeave}|${!!e?.isOvertimePay}|${e?.clockIn??""}|${e?.clockOut??""}|${ge(e?.breaks??[])}|${e?.note??""}`;
         _.current === u && (_.current = null)
       }
       R.current = null, F("")
-    }, [U, e?.clockIn, e?.clockOut, Ne, xe, he, q, e?.note]), (0, o.useEffect)(() => () => {
+    }, [U, e?.clockIn, e?.clockOut, Ne, xe, he, q, savedComp, e?.note]), (0, o.useEffect)(() => () => {
       b?.(r, !1)
     }, [r]);
     let Ve = a(async () => {
@@ -694,7 +703,39 @@ var __plugin__ = (() => {
               updatedAt: s
             }, {
               needSync: !0
-            }), _.current = `${N}|${O}|false|||,|${x}`, b?.(r, !1), (0, d.toast)(`\u7279\u4F11 ${r} \u5DF2\u5132\u5B58`), y?.()
+            }), _.current = `false|${N}|${O}|false|||,|${x}`, b?.(r, !1), (0, d.toast)(`\u7279\u4F11 ${r} \u5DF2\u5132\u5B58`), y?.()
+          } finally {
+            ee(!1)
+          }
+          return
+        }
+        if (comp) {
+          F(""), ee(!0);
+          try {
+            let s = Date.now(),
+              l = U ?? R.current ?? (R.current = (0, d.generateObjectID)());
+            await d.useItemStore.getState().upsertItem({
+              id: l,
+              itemType: "WORK_LOG",
+              name: r,
+              parents: {
+                [i]: s
+              },
+              date: r,
+              clockIn: "",
+              clockOut: "",
+              breaks: [],
+              workMinutes: 0,
+              isLeave: !1,
+              isSpecialLeave: !1,
+              isCompLeave: !0,
+              isOvertimePay: !1,
+              note: x,
+              createdAt: e?.createdAt ?? s,
+              updatedAt: s
+            }, {
+              needSync: !0
+            }), _.current = `true|false|false|false||||${x}`, b?.(r, !1), (0, d.toast)(`補休 ${r} 已儲存`), y?.()
           } finally {
             ee(!1)
           }
@@ -741,7 +782,7 @@ var __plugin__ = (() => {
               updatedAt: h
             }, {
               needSync: !0
-            }), _.current = `${N}|${O}|${I}|${l?f:""}|${l?m:""}|${l?ge(s):""}|${x}`, b?.(r, !1), (0, d.toast)(`${Y} ${r} \u5DF2\u5132\u5B58`), y?.()
+            }), _.current = `false|${N}|${O}|${I}|${l?f:""}|${l?m:""}|${l?ge(s):""}|${x}`, b?.(r, !1), (0, d.toast)(`${Y} ${r} \u5DF2\u5132\u5B58`), y?.()
           } finally {
             ee(!1)
           }
@@ -785,7 +826,7 @@ var __plugin__ = (() => {
             updatedAt: s
           }, {
             needSync: !0
-          }), _.current = `false|false|false|${f}|${m}|${ge(u)}|${x}`, b?.(r, !1), (0, d.toast)(`\u5DE5\u6642 ${r} \u5DF2\u5132\u5B58`), y?.()
+          }), _.current = `false|false|false|false|${f}|${m}|${ge(u)}|${x}`, b?.(r, !1), (0, d.toast)(`\u5DE5\u6642 ${r} \u5DF2\u5132\u5B58`), y?.()
         } finally {
           ee(!1)
         }
@@ -797,7 +838,7 @@ var __plugin__ = (() => {
         })) : [{
           start: "",
           end: ""
-        }]), k(e?.note ?? ""), H(!!e?.isLeave), oe(!!e?.isSpecialLeave), j(!!e?.isOvertimePay), F(""), b?.(r, !1), y?.()
+        }]), k(e?.note ?? ""), H(!!e?.isLeave), oe(!!e?.isSpecialLeave), j(!!e?.isOvertimePay), setComp(isCompDay(e)), F(""), b?.(r, !1), y?.()
       }, "resetToSaved"),
       Re = a((u, n) => {
         let s = S.map((l, g) => {
@@ -844,10 +885,11 @@ var __plugin__ = (() => {
       we = r === ht(),
       de = c ? N : xe,
       me = c ? O : he,
+      compNow = c ? comp : savedComp,
       Qe = c ? I : q,
-      fe = me ? "\u7279\u4F11" : de ? "\u4F11" : "",
+      fe = me ? "\u7279\u4F11" : compNow ? "補休" : de ? "\u4F11" : "",
       $e = [fe, Qe && !me ? "\u52A0\u73ED\u8CBB" : ""].filter(Boolean).join(" \xB7 "),
-      pe = me ? "text-chart-mintGreen" : de ? "text-chart-tangerineOrange" : "text-chart-sunsetOrange";
+      pe = me ? "text-chart-mintGreen" : de || compNow ? "text-chart-tangerineOrange" : "text-chart-sunsetOrange";
     return (0, t.jsxs)("div", {
       className: "border-b border-border px-3 py-1.5",
       children: [(0, t.jsxs)("div", {
@@ -874,6 +916,16 @@ var __plugin__ = (() => {
           className: "shrink-0 text-right tabular-nums",
           children: (() => {
             let u = !D && e ? Q(e) : !1;
+            if (compNow) return (0, t.jsxs)("span", {
+              className: "flex flex-col items-end text-sm leading-5",
+              children: [(0, t.jsxs)("span", {
+                className: `font-semibold ${pe}`,
+                children: ["補休 ", w(J), " 小時"]
+              }), D ? (0, t.jsx)("span", {
+                className: "text-xs text-muted-foreground",
+                children: "未儲存"
+              }) : null]
+            });
             if (fe && !D && !u) return (0, t.jsx)("span", {
               className: `text-sm font-semibold ${pe}`,
               children: fe
@@ -908,10 +960,10 @@ var __plugin__ = (() => {
       }), c ? (0, t.jsxs)("div", {
         className: "mt-2 flex flex-col gap-2",
         children: [(0, t.jsxs)("div", {
-          className: "grid grid-cols-3 gap-2 min-w-0",
+          className: "grid grid-cols-2 gap-2 min-w-0",
           children: [(0, t.jsxs)("div", {
             onClick: () => {
-              oe(u => !u), O || (H(!1), j(!1))
+              oe(u => !u), O || (H(!1), j(!1), setComp(!1))
             },
             role: "checkbox",
             "aria-checked": O,
@@ -925,7 +977,21 @@ var __plugin__ = (() => {
             })]
           }), (0, t.jsxs)("div", {
             onClick: () => {
-              H(u => !u), N ? j(!1) : oe(!1) /* PWA guard: 取消「休」一併取消加班費 */
+              setComp(u => !u), comp || (H(!1), oe(!1), j(!1))
+            },
+            role: "checkbox",
+            "aria-checked": comp,
+            className: `flex w-full cursor-pointer items-center gap-2 rounded-md border px-3 py-2.5 text-sm ${comp?"border-chart-tangerineOrange bg-chart-tangerineOrange/10 font-semibold text-chart-tangerineOrange":"border-border text-muted-foreground"}`,
+            children: [(0, t.jsx)("span", {
+              className: `flex h-5 w-5 shrink-0 items-center justify-center rounded border text-sm leading-none ${comp?"border-chart-tangerineOrange bg-chart-tangerineOrange text-primary-foreground":"border-border bg-background"}`,
+              children: comp ? "\u2713" : ""
+            }), (0, t.jsx)("span", {
+              className: "flex-1",
+              children: "補休"
+            })]
+          }), (0, t.jsxs)("div", {
+            onClick: () => {
+              H(u => !u), N ? j(!1) : (oe(!1), setComp(!1)) /* PWA guard: 取消「休」一併取消加班費 */
             },
             role: "checkbox",
             "aria-checked": N,
@@ -959,7 +1025,7 @@ var __plugin__ = (() => {
           id: `wl-pay-hint-${r}`,
           className: "wl-pay-hint text-xs text-muted-foreground",
           children: I ? "\u9700\u5148\u52FE\u300C\u4F11\u300D\uFF0C\u5132\u5B58\u6642\u6703\u53D6\u6D88\u52A0\u73ED\u8CBB" : "\u9700\u5148\u52FE\u300C\u4F11\u300D"
-        }) : null, O ? null : (0, t.jsxs)(t.Fragment, {
+        }) : null, O || comp ? null : (0, t.jsxs)(t.Fragment, {
           children: [(0, t.jsxs)("div", {
             className: "grid grid-cols-2 gap-2 min-w-0",
             children: [(0, t.jsxs)("div", {
@@ -1045,6 +1111,7 @@ var __plugin__ = (() => {
           className: "rounded-md bg-accent px-3 py-2 text-sm tabular-nums",
           children: (() => {
             if (O) return "\u7279\u4F11";
+            if (comp) return `補休 ${w(J)} 小時`;
             let u = N ? "\u4F11" : "",
               n = !!(u && f && m);
             if (u && !n) return u;
@@ -1299,6 +1366,7 @@ var __plugin__ = (() => {
         if (!n) return !1;
         if (b === "special") return !!n?.isSpecialLeave;
         if (b === "overtimePay") return Le(n);
+        if (b === "shortage" && isCompDay(n)) return !0;
         if (ke(n)) return !1;
         let s = Q(n),
           l = He(Number(n.workMinutes), s),
@@ -1308,7 +1376,7 @@ var __plugin__ = (() => {
       G = (0, o.useMemo)(() => X.filter(n => !ke(n)), [X]),
       Ke = (0, o.useMemo)(() => G.reduce((n, s) => n + (Number(s.workMinutes) || 0), 0), [G]),
       ne = (0, o.useMemo)(() => G.reduce((n, s) => n + He(Number(s.workMinutes), Q(s), Le(s)), 0), [G]),
-      D = (0, o.useMemo)(() => G.reduce((n, s) => n + Ge(Number(s.workMinutes), Q(s)), 0), [G]),
+      D = (0, o.useMemo)(() => G.reduce((n, s) => n + Ge(Number(s.workMinutes), Q(s)), 0) + X.filter(isCompDay).length * J, [G, X]),
       Ne = (0, o.useMemo)(() => G.reduce((n, s) => n + (Le(s) ? Be(Number(s.workMinutes), Q(s)) : 0), 0), [G]),
       Ve = (0, o.useMemo)(() => ne - D, [ne, D]),
       Fe = (0, o.useMemo)(() => X.filter(n => !!n?.isSpecialLeave).length, [X]),
@@ -1329,11 +1397,16 @@ var __plugin__ = (() => {
             Y = 0,
             le = 0,
             Ze = 0,
-            et = 0;
+            et = 0,
+            compDays = 0;
           for (let W of g.values()) {
             let ie = Q(W);
             if (W?.isSpecialLeave) {
               et += 1;
+              continue
+            }
+            if (isCompDay(W)) {
+              compDays += 1, Y += J;
               continue
             }
             if (W?.isLeave && !ie) {
@@ -1344,7 +1417,7 @@ var __plugin__ = (() => {
               ot = Le(W);
             h += Pe, B += He(Pe, ie, ot), Y += Ge(Pe, ie), ot && (le += Be(Pe, ie))
           }
-          let pt = g.size - Ze - et;
+          let pt = g.size - Ze - et - compDays;
           n.push({
             month: l,
             count: g.size,
@@ -1682,7 +1755,7 @@ var __plugin__ = (() => {
     let i = !!e?.isSpecialLeave,
       c = !!e?.isLeave,
       p = !!e?.isOvertimePay,
-      y = i ? "\u7279\u4F11" : c ? "\u4F11" : "",
+      y = i ? "\u7279\u4F11" : isCompDay(e) ? "補休" : c ? "\u4F11" : "",
       b = i ? "text-chart-mintGreen" : "text-chart-tangerineOrange",
       L = Array.isArray(e?.breaks) ? e.breaks : [],
       M = Number(e?.workMinutes),
