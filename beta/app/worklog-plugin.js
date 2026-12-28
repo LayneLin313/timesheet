@@ -1700,8 +1700,11 @@ var __plugin__ = (() => {
                       className: "block text-sm font-semibold tabular-nums",
                       children: [n.month.slice(5, 7), " \u6708 \xB7 ", w(n.total), " \u5C0F\u6642 \xB7 ", n.work, " \u5929"]
                     }), (0, t.jsxs)("span", {
-                      className: "mt-0.5 block truncate text-xs text-muted-foreground tabular-nums",
-                      children: ["\u4F11\u5047 ", n.restLeave, "/", n.leave, " \u5929 \xB7 \u7279\u4F11 ", w(n.special * 8 * 60), " \u5C0F\u6642 \xB7 \u52A0\u73ED ", w(n.overtime), " \xB7 \u88DC\u4F11 ", w(n.shortage), n.overtimePay > 0 ? ` \xB7 \u52A0\u73ED\u8CBB ${w(n.overtimePay)}` : ""]
+                      className: "mt-0.5 block text-xs text-muted-foreground tabular-nums",
+                      children: ["\u4F11\u5047 ", n.restLeave, "/", n.leave, " \u5929 \xB7 \u7279\u4F11 ", w(n.special * 8 * 60), " \u5C0F\u6642 \xB7 \u88DC\u4F11 ", w(n.shortage), " \u5C0F\u6642"]
+                    }), (0, t.jsxs)("span", {
+                      className: "mt-0.5 block text-xs text-muted-foreground tabular-nums",
+                      children: ["\u52A0\u73ED ", w(n.overtime), " \u5C0F\u6642", n.overtimePay > 0 ? ` \xB7 \u52A0\u73ED\u8CBB ${w(n.overtimePay)} \u5C0F\u6642` : ""]
                     })]
                   }), (0, t.jsx)("span", {
                     className: "shrink-0 text-right tabular-nums",
